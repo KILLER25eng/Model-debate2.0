@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI模拟华语辩论赛 - 启动台</title>
+    <style>
+        :root {
+            --bg: #1a1a2e;
+            --panel-bg: #16213e;
+            --card-bg: #0f3460;
+            --accent: #e94560;
+            --gold: #f0c060;
+            --text: #e0e0e0;
+            --text-light: #c0c0c0;
+            --text-muted: #9090a0;
+            --border: #2a3050;
+            --positive: #4ecdc4;
+            --negative: #e94560;
+            --radius: 12px;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --transition: 0.3s;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-image:
+                radial-gradient(ellipse at 20% 20%, rgba(233,68,96,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(78,205,196,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(240,192,96,0.04) 0%, transparent 60%);
+            padding: 20px;
+        }
+        .launcher {
+            background: var(--panel-bg);
+            border-radius: var(--radius);
+            padding: 32px 24px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+        .launcher .logo-icon { font-size: 3rem; display: block; margin-bottom: 12px; }
+        .launcher h1 {
+            font-size: 1.8rem; font-weight: 700; letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--gold), #f7d774, var(--accent));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+            margin-bottom: 6px;
+        }
+        .launcher .subtitle { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 28px; }
+        .input-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: center; margin-bottom: 20px; }
+        .input-row input {
+            flex: 1; min-width: 250px; padding: 14px 18px; border-radius: 30px;
+            border: 2px solid var(--border); background: var(--card-bg); color: var(--text);
+            font-size: 1rem; letter-spacing: 0.5px; transition: var(--transition); outline: none;
+        }
+        .input-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(233,68,96,0.1); }
+        .input-row input::placeholder { color: var(--text-muted); }
+        .btn {
+            padding: 12px 28px; border-radius: 30px; border: none; cursor: pointer;
+            font-size: 1rem; font-weight: 600; letter-spacing: 0.5px; transition: var(--transition);
+            white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+            background: var(--accent); color: #fff; box-shadow: 0 4px 16px rgba(233,68,96,0.35);
+        }
+        .btn:hover { background: #ff5a75; box-shadow: 0 6px 20px rgba(233,68,96,0.5); transform: translateY(-2px); }
+        .btn:active { transform: scale(0.96); }
+        .history-panel { margin-top: 32px; text-align: left; border-top: 1px solid var(--border); padding-top: 20px; }
+        .history-panel .panel-title { font-size: 1rem; font-weight: 600; color: var(--gold); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+        .history-list { display: flex; flex-wrap: wrap; gap: 8px; max-height: 220px; overflow-y: auto; }
+        .history-item {
+            background: var(--card-bg); border-radius: 20px; padding: 10px 16px;
+            cursor: pointer; border: 1px solid var(--border); transition: var(--transition);
+            font-size: 0.85rem; display: flex; align-items: center; gap: 8px; color: var(--text-light);
+        }
+        .history-item:hover { border-color: var(--accent); background: #1a3050; }
+        .history-item .delete-btn { color: var(--negative); cursor: pointer; font-weight: 700; margin-left: 4px; opacity: 0.6; transition: var(--transition); }
+        .history-item .delete-btn:hover { opacity: 1; }
+        .btn-sm { padding: 6px 14px; font-size: 0.78rem; border-radius: 20px; background: #2a3a5c; color: var(--text-light); border: 1px solid var(--border); cursor: pointer; margin-top: 8px; }
+        .btn-sm:hover { background: #354870; }
+        .empty-hint { color: var(--text-muted); font-size: 0.85rem; }
+
+        @media (max-width: 500px) {
+            .input-row { flex-direction: column; }
+            .input-row input { width: 100%; min-width: auto; }
+            .btn { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="launcher" id="launcherPanel">
+        <span class="logo-icon">🏛️</span>
+        <h1>AI 模拟华语辩论赛</h1>
+        <p class="subtitle">四对四标准赛制 · 智能生成 · 全新标签页呈现</p>
+        <div class="input-row">
+            <input type="text" id="topicInput" placeholder="请输入辩题，例如：人工智能应该拥有自主决策权" autocomplete="off">
+            <button class="btn" id="btnStart">▶ 开始辩论</button>
+        </div>
+        <div style="font-size:0.78rem;color:var(--text-muted);">
+            💡 点击按钮或按 Enter 键将在新标签页中开始辩论
+        </div>
+
+        <div class="history-panel" id="historyPanel">
+            <div class="panel-title"><span>📚</span> 已保存的辩论记录（点击在新标签页中查看）</div>
+            <div class="history-list" id="historyList">
+                <span class="empty-hint">暂无保存记录</span>
+            </div>
+            <button class="btn-sm" id="btnClearHistory">🗑 清空全部记录</button>
+        </div>
+    </div>
+
+    <div id="toastContainer" style="position:fixed;top:20px;right:20px;z-index:1000;"></div>
+
+    <script>
+        (function() {
+            // ---------- 存储管理 ----------
+            let allSavedDebates = {};
+
+            function loadAllSaved() {
+                try {
+                    const raw = localStorage.getItem('ai_debate_all_records');
+                    if (raw) allSavedDebates = JSON.parse(raw);
+                    else allSavedDebates = {};
+                } catch (e) { allSavedDebates = {}; }
+            }
+
+            function saveAllToStorage() {
+                try { localStorage.setItem('ai_debate_all_records', JSON.stringify(allSavedDebates)); } catch (e) {}
+            }
+
+            function getRunCountForTopic(topic) {
+                let max = 0;
+                Object.keys(allSavedDebates).forEach(key => {
+                    if (key.startsWith(topic + ' #')) {
+                        const num = parseInt(key.split(' #')[1]);
+                        if (!isNaN(num) && num > max) max = num;
+                    }
+                });
+                return max;
+            }
+
+            function updateHistoryDisplay() {
+                const $historyList = document.getElementById('historyList');
+                const keys = Object.keys(allSavedDebates).sort((a, b) => {
+                    return (allSavedDebates[b].timestamp || '').localeCompare(allSavedDebates[a].timestamp || '');
+                });
+                if (keys.length === 0) {
+                    $historyList.innerHTML = '<span class="empty-hint">暂无保存记录</span>';
+                } else {
+                    $historyList.innerHTML = keys.map(key => {
+                        const data = allSavedDebates[key];
+                        const winner = data.result ? data.result.winner : '?';
+                        const dateStr = data.timestamp ? new Date(data.timestamp).toLocaleDateString('zh-CN') : '';
+                        return `
+                            <div class="history-item" data-save-name="${escapeHtml(key)}" title="点击在新标签页中加载此记录">
+                                📝 <strong>${escapeHtml(key)}</strong>
+                                <span style="font-size:0.7rem;color:var(--text-muted);">${dateStr}</span>
+                                <span style="font-size:0.7rem;color:var(--gold);">🏆${winner}</span>
+                                <span class="delete-btn" data-action="delete">✕</span>
+                            </div>
+                        `;
+                    }).join('');
+
+                    // 绑定事件
+                    document.querySelectorAll('.history-item').forEach(item => {
+                        item.addEventListener('click', function(e) {
+                            if (e.target.classList.contains('delete-btn')) return;
+                            const saveName = this.getAttribute('data-save-name');
+                            if (saveName) openDebateWithSave(saveName);
+                        });
+                    });
+                    document.querySelectorAll('.delete-btn').forEach(btn => {
+                        btn.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            const saveName = this.closest('.history-item').getAttribute('data-save-name');
+                            if (saveName) deleteRecord(saveName);
+                        });
+                    });
+                }
+            }
+
+            function escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+
+            function showToast(msg, duration = 2500) {
+                const container = document.getElementById('toastContainer');
+                const t = document.createElement('div');
+                t.style.cssText = 'background:#2a2a40;color:#fff;padding:10px 20px;border-radius:25px;margin-bottom:8px;box-shadow:0 4px 12px rgba(0,0,0,0.3);font-size:0.9rem;animation:slideIn 0.3s ease-out;';
+                t.textContent = msg;
+                container.appendChild(t);
+                setTimeout(() => {
+                    t.style.opacity = '0';
+                    t.style.transition = 'opacity 0.3s';
+                    setTimeout(() => t.remove(), 300);
+                }, duration);
+            }
+
+            function deleteRecord(saveName) {
+                if (confirm(`确定要删除记录"${saveName}"吗？`)) {
+                    delete allSavedDebates[saveName];
+                    saveAllToStorage();
+                    updateHistoryDisplay();
+                    showToast('🗑 记录已删除');
+                }
+            }
+
+            function clearAllHistory() {
+                if (Object.keys(allSavedDebates).length === 0) {
+                    showToast('📭 没有可清空的记录');
+                    return;
+                }
+                if (confirm('确定要清空全部辩论记录吗？此操作不可恢复。')) {
+                    allSavedDebates = {};
+                    saveAllToStorage();
+                    updateHistoryDisplay();
+                    showToast('🗑 全部记录已清空');
+                }
+            }
+
+            // ---------- 打开新标签页 ----------
+            function openDebateWithTopic(topic) {
+                const seed = Date.now();
+                const runCount = getRunCountForTopic(topic) + 1;
+                const saveName = `${topic} #${runCount}`;
+                const params = new URLSearchParams();
+                params.set('topic', topic);
+                params.set('seed', seed);
+                params.set('saveName', saveName);
+                const url = location.origin + location.pathname + '?' + params.toString();
+                const newWindow = window.open(url, '_blank');
+                if (!newWindow) showToast('⚠️ 请允许弹出窗口以打开辩论新标签页');
+            }
+
+            function openDebateWithSave(saveName) {
+                const params = new URLSearchParams();
+                params.set('load', saveName);
+                const url = location.origin + location.pathname + '?' + params.toString();
+                const newWindow = window.open(url, '_blank');
+                if (!newWindow) showToast('⚠️ 请允许弹出窗口以打开辩论新标签页');
+            }
+
+            // ---------- 事件绑定 ----------
+            const $topicInput = document.getElementById('topicInput');
+            const $btnStart = document.getElementById('btnStart');
+            const $btnClear = document.getElementById('btnClearHistory');
+
+            function handleStart() {
+                const topic = $topicInput.value.trim();
+                if (!topic) {
+                    showToast('⚠️ 请先输入辩题');
+                    $topicInput.focus();
+                    return;
+                }
+                openDebateWithTopic(topic);
+            }
+
+            $btnStart.addEventListener('click', handleStart);
+            $topicInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleStart();
+                }
+            });
+            $btnClear.addEventListener('click', clearAllHistory);
+
+            // ---------- 初始化 ----------
+            loadAllSaved();
+            updateHistoryDisplay();
+
+            // ---------- 检查当前页面是否为辩论展示页 ----------
+            const urlParams = new URLSearchParams(window.location.search);
+            const topicParam = urlParams.get('topic');
+            const seedParam = urlParams.get('seed');
+            const saveNameParam = urlParams.get('saveName');
+            const loadParam = urlParams.get('load');
+
+            if (topicParam && seedParam) {
+                // 隐藏启动台，显示辩论舞台
+                document.body.innerHTML = '';
+                const debateContainer = document.createElement('div');
+                debateContainer.id = 'debateApp';
+                document.body.appendChild(debateContainer);
+                const style = document.createElement('style');
+                style.textContent = getDebateStyles();
+                document.head.appendChild(style);
+                const script = document.createElement('script');
+                script.textContent = getDebateScript(topicParam, seedParam, saveNameParam);
+                document.body.appendChild(script);
+            } else if (loadParam) {
+                document.body.innerHTML = '';
+                const debateContainer = document.createElement('div');
+                debateContainer.id = 'debateApp';
+                document.body.appendChild(debateContainer);
+                const style = document.createElement('style');
+                style.textContent = getDebateStyles();
+                document.head.appendChild(style);
+                const script = document.createElement('script');
+                script.textContent = getLoadDebateScript(loadParam);
+                document.body.appendChild(script);
+            }
+            // 否则保持启动台界面
+        })();
+
+        // ==================== 辩论页样式 ====================
+        function getDebateStyles() {
+            return `
+                :root {
+                    --bg: #1a1a2e; --panel-bg: #16213e; --card-bg: #0f3460;
+                    --accent: #e94560; --gold: #f0c060; --text: #e0e0e0;
+                    --text-light: #c0c0c0; --text-muted: #9090a0; --border: #2a3050;
+                    --positive: #4ecdc4; --negative: #e94560; --chair: #f0c060; --judge: #a78bfa;
+                    --radius: 12px; --shadow: 0 8px 32px rgba(0,0,0,0.4);
+                }
+                * { margin:0; padding:0; box-sizing:border-box; }
+                body {
+                    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+                    background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px;
+                }
+                .app-container { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+                .header { text-align: center; padding: 20px; }
+                .header .logo-icon { font-size: 2.5rem; }
+                .header h1 {
+                    font-size: 1.8rem;
+                    background: linear-gradient(135deg, var(--gold), var(--accent));
+                    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+                }
+                .controls-bar {
+                    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+                    background: var(--panel-bg); padding: 12px 20px;
+                    border-radius: var(--radius); border: 1px solid var(--border);
+                }
+                .stage {
+                    background: var(--panel-bg); border-radius: var(--radius);
+                    border: 1px solid var(--border); min-height: 300px; max-height: 60vh;
+                    overflow-y: auto; padding: 20px;
+                }
+                .speech-bubble {
+                    margin: 10px 0 16px; padding: 14px 18px; border-radius: 16px;
+                    animation: fadeIn 0.4s ease-out; max-width: 90%; line-height: 1.7;
+                }
+                .speech-positive { background:#1a3a3a; border-left:4px solid var(--positive); margin-right:auto; }
+                .speech-negative { background:#3a1a22; border-left:4px solid var(--negative); margin-left:auto; }
+                .speech-chair { background:#2a2515; border-left:4px solid var(--chair); margin:10px auto; max-width:95%; text-align:center; }
+                .speech-judge { background:#1f1a35; border-left:4px solid var(--judge); margin:10px auto; max-width:95%; }
+                .speech-label { font-weight:700; font-size:0.85rem; margin-bottom:6px; }
+                .badge { padding:2px 10px; border-radius:12px; font-size:0.72rem; font-weight:600; }
+                .badge-positive { background:var(--positive); color:#0a2a28; }
+                .badge-negative { background:var(--negative); color:#fff; }
+                .badge-chair { background:var(--chair); color:#1a1a0e; }
+                .badge-judge { background:var(--judge); color:#fff; }
+                .action-note { color:#a0a0b0; font-style:italic; font-size:0.85rem; }
+                .review-panel {
+                    background: var(--panel-bg); border-radius: var(--radius);
+                    border: 1px solid var(--border); padding: 16px;
+                }
+                .review-round-list { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+                .review-round-btn {
+                    padding:6px 12px; border-radius:16px; border:1px solid var(--border);
+                    background:var(--card-bg); color:var(--text-light); cursor:pointer; font-size:0.8rem;
+                }
+                .review-round-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+                .deep-analysis-box {
+                    background:#1a1a30; border-radius:10px; padding:16px; border:1px solid #3a3050; margin-top:8px;
+                }
+                .result-banner {
+                    text-align:center; padding:20px;
+                    background:linear-gradient(135deg,#1a2535,#1f1a30);
+                    border-radius:var(--radius); border:2px solid var(--gold); margin-top:12px;
+                }
+                .winner { font-size:1.6rem; font-weight:700; color:var(--gold); }
+                .btn {
+                    padding:8px 16px; border-radius:20px; border:none; cursor:pointer; font-weight:600;
+                    display:inline-flex; align-items:center; gap:4px; transition:0.2s;
+                }
+                .btn-primary { background:var(--accent); color:#fff; }
+                .btn-secondary { background:#2a3a5c; color:var(--text); border:1px solid var(--border); }
+                .hidden { display:none !important; }
+                @keyframes fadeIn { from{opacity:0;transform:translateY(12px);} to{opacity:1;transform:translateY(0);} }
+            `;
+        }
+
+        // ==================== 新建辩论脚本生成 ====================
+        function getDebateScript(topic, seed, saveName) {
+            // 安全转义：使用 JSON.stringify 确保任何特殊字符都不会破坏脚本语法
+            const safeTopic = JSON.stringify(topic);
+            const safeSaveName = JSON.stringify(saveName);
+
+            return `
+                (function() {
+                    const DEBATE_FLOW = [
+                        { id: 'chair_open', name: '主席开场', speaker: '主席', role: 'chair', duration: 45, side: null, roundLabel: '开场' },
+                        { id: 'positive_c1', name: '正方一辩立论', speaker: '正方一辩', role: 'debater', duration: 180, side: 'positive', position: '一辩', roundLabel: '正方立论' },
+                        { id: 'n4_cross_p1', name: '反方四辩质询正方一辩', speaker: '反方四辩', role: 'cross_examiner', duration: 90, side: 'negative', position: '四辩', target: '正方一辩', roundLabel: '质询环节' },
+                        { id: 'negative_c1', name: '反方一辩立论', speaker: '反方一辩', role: 'debater', duration: 180, side: 'negative', position: '一辩', roundLabel: '反方立论' },
+                        { id: 'p4_cross_n1', name: '正方四辩质询反方一辩', speaker: '正方四辩', role: 'cross_examiner', duration: 90, side: 'positive', position: '四辩', target: '反方一辩', roundLabel: '质询环节' },
+                        { id: 'positive_c2', name: '正方二辩申论', speaker: '正方二辩', role: 'debater', duration: 120, side: 'positive', position: '二辩', roundLabel: '申论环节' },
+                        { id: 'n3_cross_p2', name: '反方三辩质询正方二辩', speaker: '反方三辩', role: 'cross_examiner', duration: 90, side: 'negative', position: '三辩', target: '正方二辩', roundLabel: '质询环节' },
+                        { id: 'negative_c2', name: '反方二辩申论', speaker: '反方二辩', role: 'debater', duration: 120, side: 'negative', position: '二辩', roundLabel: '申论环节' },
+                        { id: 'p3_cross_n2', name: '正方三辩质询反方二辩', speaker: '正方三辩', role: 'cross_examiner', duration: 90, side: 'positive', position: '三辩', target: '反方二辩', roundLabel: '质询环节' },
+                        { id: 'positive_c3_summary', name: '正方三辩小结', speaker: '正方三辩', role: 'debater', duration: 90, side: 'positive', position: '三辩', roundLabel: '小结环节' },
+                        { id: 'negative_c3_summary', name: '反方三辩小结', speaker: '反方三辩', role: 'debater', duration: 90, side: 'negative', position: '三辩', roundLabel: '小结环节' },
+                        { id: 'free_debate', name: '自由辩论', speaker: '双方交替', role: 'free_debate', duration: 480, side: 'both', roundLabel: '自由辩论' },
+                        { id: 'negative_c4', name: '反方四辩总结陈词', speaker: '反方四辩', role: 'debater', duration: 180, side: 'negative', position: '四辩', roundLabel: '总结陈词' },
+                        { id: 'positive_c4', name: '正方四辩总结陈词', speaker: '正方四辩', role: 'debater', duration: 180, side: 'positive', position: '四辩', roundLabel: '总结陈词' },
+                        { id: 'judge_comment', name: '评委点评与判决', speaker: '评委', role: 'judge', duration: 120, side: null, roundLabel: '评委判决' }
+                    ];
+
+                    const topic = ${safeTopic};
+                    const seed = ${seed};
+                    const saveName = ${safeSaveName};
+                    let speedMultiplier = 5;
+                    let isRunning = true;
+                    let isPaused = false;
+                    let currentStepIndex = 0;
+                    let stepTimeout = null;
+                    let currentDebate = null;
+
+                    // ---------- 工具函数 ----------
+                    function seededRandom(s) {
+                        return function() {
+                            s = (s * 1664525 + 1013904223) & 0xFFFFFFFF;
+                            return (s >>> 0) / 0xFFFFFFFF;
+                        };
+                    }
+                    function pickRandom(arr, rng) { return arr[Math.floor(rng() * arr.length)]; }
+                    function shuffleArray(arr, rng) { const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()* (i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+                    function hashCode(str){ let h=0; for(let i=0;i<str.length;i++){ h=((h<<5)-h)+str.charCodeAt(i); h|=0; } return Math.abs(h); }
+                    function getDisplayDuration(sec){ return Math.max(500, (sec / (speedMultiplier * 2.5)) * 1000); }
+
+                    function extractKeywords(t){
+                        const stop=['是否','应该','应当','可以','能够','必须','一定','的','了','是','在','和','与','或','更','比','较','很','都','也','不','要','有','人','我','我们','你','你们','他','他们','这','那','什么','怎么','为什么','因为','所以','但是','然而','虽然','如果','那么'];
+                        let c=t; stop.forEach(w=>{ c=c.replace(new RegExp(w,'g'),' '); });
+                        return [...new Set(c.split(/[\\s,，、。！？；：""''（）\\(\\)\\[\\]{}]+/).filter(w=>w.length>=2))].slice(0,8);
+                    }
+
+                    function generateArgumentPool(topic, keywords, side, rng){
+                        const pos = ["从价值层面看，" + topic + "具有正当性","实践数据表明可带来积极效益","长远符合发展趋势","伦理角度体现基本原则","历史经验证明导向更好","社会广泛认同","技术可行性充分","风险评估有利"];
+                        const neg = ["逻辑存在明显漏洞","可能引发负面连锁反应","存在更稳妥替代方案","伦理道德困境","历史不良后果先例","社会共识未形成","技术障碍被低估","代价远超收益"];
+                        const pool = side === 'positive' ? pos : neg;
+                        const specific = keywords.slice(0,4).map((kw,i) => {
+                            if(side === 'positive') return \`"\${kw}"领域支持\${topic}\`;
+                            else return \`"\${kw}"揭示\${topic}风险\`;
+                        });
+                        return shuffleArray([...pool, ...specific], rng);
+                    }
+
+                    function buildContentGenerator(topic, seed){
+                        const rng = seededRandom(seed);
+                        const keywords = extractKeywords(topic);
+                        const posArgs = generateArgumentPool(topic, keywords, 'positive', rng);
+                        const negArgs = generateArgumentPool(topic, keywords, 'negative', rng);
+                        const mem = { posClaims:[], negClaims:[], posWeak:[], negWeak:[], crossRec:[], freeEx:0 };
+
+                        function genSpeech(step, rng2){
+                            const {id, speaker, role, side, position, target, roundLabel} = step;
+                            let body='', action='';
+                            if(role === 'chair'){
+                                body = pickRandom([
+                                    \`各位评委、各位辩手、各位观众，大家好！欢迎来到本场华语辩论赛。今天我们将围绕辩题"\${topic}"展开一场精彩的思辨交锋。我是本场辩论赛的主席，将主持整场比赛的进程。\`,
+                                    \`尊敬的各位来宾，大家好！本场辩论赛正式开始。今天的辩题是："\${topic}"。我是本场主席，将全程主持比赛。\`,
+                                    \`各位好！欢迎莅临本场华语辩论赛。今天的核心议题是——"\${topic}"。我是主席，比赛将严格遵循四对四标准赛制。\`
+                                ], rng2);
+                                action = pickRandom(['（面带微笑，目光扫视全场，语气庄重而亲切）','（站姿端正，手持流程卡片，声音清晰洪亮）','（微微点头示意，语气沉稳而富有节奏感）'], rng2);
+                            } else if(role === 'debater'){
+                                if(id.includes('_c1') && position === '一辩'){
+                                    if(side === 'positive'){
+                                        body = \`我方坚定地认为，\${topic}。首先，\${posArgs[0]||'从根本价值层面看，这一立场具有坚实的理论基础'}。其次，\${posArgs[1]||'从实际效益角度分析，该立场能够带来显著的社会效益'}。再者，\${posArgs[2]||'从长远发展考量，支持这一命题符合时代发展的潮流'}。\`;
+                                    } else {
+                                        body = \`我方坚决反对这一命题。首先，\${negArgs[0]||'该命题存在内在的逻辑矛盾'}。其次，\${negArgs[1]||'若采纳该立场，可能引发一系列难以预料的负面效应'}。再者，\${negArgs[2]||'存在更为合理且稳妥的路径'}。\`;
+                                    }
+                                } else if(id.includes('_c2')){
+                                    body = \`进一步阐述，\${side==='positive'?posArgs[1]:negArgs[1]||'我方核心观点'}。同时，针对对方的主张，我方认为存在明显漏洞。\`;
+                                } else if(id.includes('_c3_summary')){
+                                    body = \`小结：我方在\${side==='positive'?posArgs[0]:negArgs[0]||'核心论证'}上逻辑清晰，对方在关键点上未能有效回应。\`;
+                                } else if(id.includes('_c4')){
+                                    body = \`总结陈词：我方从\${(side==='positive'?posArgs:negArgs).slice(0,2).join('、')||'多个维度'}全面论证了我们的立场。坚持认为\${topic.replace(/是否/g,'')}是正确的。谢谢大家。\`;
+                                } else {
+                                    body = \`我方在此重申，\${side==='positive'?posArgs[0]:negArgs[0]||'我们的立场明确且坚定'}。\`;
+                                }
+                                action = pickRandom(side==='positive'?
+                                    ['（站直身体，目光坚定，语气诚恳而有力）','（双手自然展开，面带自信微笑，声音洪亮）'] :
+                                    ['（神情严肃，目光锐利，语气沉稳）','（轻轻摇头，手势果断，声音平稳）'], rng2);
+                            } else if(role === 'cross_examiner'){
+                                const examinerSide = side;
+                                const respondentSide = side === 'positive' ? 'negative' : 'positive';
+                                const oppClaims = respondentSide === 'positive' ? mem.posClaims : mem.negClaims;
+                                const targetClaim = oppClaims.length>0 ? pickRandom(oppClaims, rng2) : '对方的核心主张';
+                                const exQ = \`【质询方-\${examinerSide==='positive'?'正方':'反方'}\${position||''}】请问\${target||'对方辩友'}，您方提到的"\${targetClaim}"依据何在？是否有可靠的数据支持？\`;
+                                const respA = \`【回答方-\${target||'对方'}】关于这个问题，我方的依据是充分的。\${targetClaim}建立在扎实的理论基础之上，我方在立论中已阐明。\`;
+                                body = exQ + '\\n' + respA;
+                                action = pickRandom(['（身体微微前倾，目光直视，语气犀利但不失礼貌）','（手势果断，声音提高半度，展现出强烈的追问意图）'], rng2);
+                            } else if(role === 'free_debate'){
+                                let ex = '';
+                                for(let i=0; i<3; i++){
+                                    const sideLabel = i%2===0 ? '正方' : '反方';
+                                    ex += \`【\${sideLabel}】\${i%2===0 ? posArgs[i%posArgs.length] : negArgs[i%negArgs.length]}。对方忽略了一个关键事实。\\n\\n\`;
+                                }
+                                body = ex.trim();
+                            } else if(role === 'judge'){
+                                const ps = 65 + Math.floor(rng2()*30);
+                                const ns = 65 + Math.floor(rng2()*30);
+                                const win = ps > ns ? '正方' : '反方';
+                                body = JSON.stringify({
+                                    commentary: \`经过认真评议，评委组对双方表现进行了全面评估。\\n\\n正方得分：\${ps}分 | 反方得分：\${ns}分\\n\\n最终，\${win}以\${Math.abs(ps-ns)}分的优势获胜。\${win}在论证体系的完整性和对关键问题的把握上更加到位。\`,
+                                    positiveScore: ps,
+                                    negativeScore: ns,
+                                    winner: win
+                                });
+                                action = pickRandom(['（面色庄重，推了推眼镜，目光审慎而公正）','（双手交叉置于桌上，神情专注，声音平稳而具有权威感）'], rng2);
+                            }
+                            return {speaker, side, role, position, target, body, actionNotes: action, roundLabel, flowId: id};
+                        }
+
+                        const speeches = DEBATE_FLOW.map((step, i) => genSpeech(step, seededRandom(seed + i*137)));
+                        return { topic, saveName, seed, flowSteps: DEBATE_FLOW, speeches, result: null };
+                    }
+
+                    // ---------- 界面初始化 ----------
+                    const $app = document.getElementById('debateApp');
+                    $app.innerHTML = \`
+                        <div class="app-container">
+                            <div class="header">
+                                <span class="logo-icon">🏛️</span>
+                                <h1>AI模拟华语辩论赛</h1>
+                                <p style="color:var(--text-muted);">辩题：\${topic}</p>
+                            </div>
+                            <div class="controls-bar" id="controlsBar">
+                                <span>⏱速度：</span>
+                                <input type="range" id="speedSlider" min="1" max="10" value="5" style="width:80px;">
+                                <span id="speedDisplay">中速</span>
+                                <button class="btn btn-secondary" id="btnPause">⏯暂停</button>
+                                <button class="btn btn-secondary" id="btnSkip">⏭跳过</button>
+                                <span style="margin-left:auto;" id="progressLabel">准备中...</span>
+                            </div>
+                            <div class="stage" id="stage">
+                                <div id="speechContainer"></div>
+                                <div id="resultBanner" class="hidden"></div>
+                            </div>
+                            <div class="review-panel hidden" id="reviewPanel">
+                                <h3 style="color:var(--gold);">🔍复盘与深度评析</h3>
+                                <div class="review-round-list" id="reviewRoundList"></div>
+                                <div id="deepAnalysisContainer"></div>
+                            </div>
+                        </div>
+                    \`;
+
+                    const $stage = document.getElementById('stage');
+                    const $speechContainer = document.getElementById('speechContainer');
+                    const $resultBanner = document.getElementById('resultBanner');
+                    const $progressLabel = document.getElementById('progressLabel');
+                    const $reviewPanel = document.getElementById('reviewPanel');
+                    const $reviewRoundList = document.getElementById('reviewRoundList');
+                    const $deepAnalysisContainer = document.getElementById('deepAnalysisContainer');
+                    const $btnPause = document.getElementById('btnPause');
+                    const $btnSkip = document.getElementById('btnSkip');
+                    const $speedSlider = document.getElementById('speedSlider');
+                    const $speedDisplay = document.getElementById('speedDisplay');
+
+                    // ---------- 辩论流程 ----------
+                    currentDebate = buildContentGenerator(topic, seed);
+
+                    function renderSpeech(speech){
+                        const {speaker, side, role, position, target, body, actionNotes, roundLabel} = speech;
+                        const div = document.createElement('div');
+                        let cls = 'speech-bubble ';
+                        if(side === 'positive') cls += 'speech-positive';
+                        else if(side === 'negative') cls += 'speech-negative';
+                        else if(role === 'chair') cls += 'speech-chair';
+                        else if(role === 'judge') cls += 'speech-judge';
+                        else cls += 'speech-chair';
+                        div.className = cls;
+                        let label = '';
+                        if(role === 'chair') label = '<span class="badge badge-chair">🎤主席</span>';
+                        else if(role === 'judge') label = '<span class="badge badge-judge">⚖️评委</span>';
+                        else if(side === 'positive') label = '<span class="badge badge-positive">正方'+ (position||'') +'</span>';
+                        else if(side === 'negative') label = '<span class="badge badge-negative">反方'+ (position||'') +'</span>';
+                        let bodyHtml = body;
+                        if(role === 'judge' && body.startsWith('{')){
+                            try{ const j = JSON.parse(body); currentDebate.result = j; bodyHtml = j.commentary; }catch(e){}
+                        }
+                        div.innerHTML = \`<div class="speech-label">\${label} <span style="color:var(--text-muted);">\${roundLabel||''}</span></div>
+                            \${actionNotes ? '<div class="action-note">'+actionNotes+'</div>' : ''}
+                            <div style="white-space:pre-wrap;">\${bodyHtml}</div>\`;
+                        $speechContainer.appendChild(div);
+                    }
+
+                    function scrollBottom(){ $stage.scrollTop = $stage.scrollHeight; }
+                    function executeStep(){
+                        if(!isRunning || currentStepIndex >= DEBATE_FLOW.length){ finishDebate(); return; }
+                        if(isPaused) return;
+                        const step = DEBATE_FLOW[currentStepIndex];
+                        const speech = currentDebate.speeches[currentStepIndex];
+                        $progressLabel.textContent = \`环节 \${currentStepIndex+1}/\${DEBATE_FLOW.length}\`;
+                        renderSpeech(speech);
+                        scrollBottom();
+                        stepTimeout = setTimeout(() => {
+                            currentStepIndex++;
+                            if(currentStepIndex < DEBATE_FLOW.length) executeStep();
+                            else finishDebate();
+                        }, getDisplayDuration(step.duration));
+                    }
+
+                    function finishDebate(){
+                        isRunning = false;
+                        if(stepTimeout) clearTimeout(stepTimeout);
+                        $progressLabel.textContent = '已完成';
+                        if(currentDebate.result){
+                            const r = currentDebate.result;
+                            $resultBanner.classList.remove('hidden');
+                            $resultBanner.innerHTML = \`<div class="winner">🏆获胜方：\${r.winner}</div>
+                                <div style="color:var(--text-light);">正方\${r.positiveScore}分 | 反方\${r.negativeScore}分</div>\`;
+                        }
+                        buildReview();
+                        $reviewPanel.classList.remove('hidden');
+                        saveDebate();
+                    }
+
+                    function buildReview(){
+                        $reviewRoundList.innerHTML = '';
+                        DEBATE_FLOW.forEach((step, i) => {
+                            const btn = document.createElement('button');
+                            btn.className = 'review-round-btn';
+                            btn.textContent = \`\${i+1}. \${step.name}\`;
+                            btn.onclick = () => {
+                                document.querySelectorAll('.speech-bubble').forEach((b, idx) => { if(idx === i) b.scrollIntoView({behavior:'smooth', block:'center'}); });
+                                document.querySelectorAll('.review-round-btn').forEach(b => b.classList.remove('active'));
+                                btn.classList.add('active');
+                                showDeepAnalysis(i, step);
+                            };
+                            $reviewRoundList.appendChild(btn);
+                        });
+                        if(DEBATE_FLOW.length > 0) {
+                            const firstBtn = $reviewRoundList.querySelector('.review-round-btn');
+                            if(firstBtn) { firstBtn.classList.add('active'); showDeepAnalysis(0, DEBATE_FLOW[0]); }
+                        }
+                    }
+
+                    function showDeepAnalysis(idx, step){
+                        const rng = seededRandom(seed + idx*257 + 1000);
+                        const ps = 55 + Math.floor(rng()*40);
+                        const ns = 55 + Math.floor(rng()*40);
+                        const analysis = \`【深度评析：\${step.name}】\\n\\n在此环节中，正方表现评分：\${ps}/100，反方表现评分：\${ns}/100。\\n\\n\${ps > ns ? '正方在该环节占据了主动，其论述逻辑清晰、论据充分。' : '反方在该环节表现更为出色，质询犀利且切中要害。'}\\n\\n关键点分析：双方围绕核心争议展开了交锋。\${ps > ns ? '正方' : '反方'}在论证的深度和广度上略胜一筹。\`;
+                        $deepAnalysisContainer.innerHTML = \`<div class="deep-analysis-box"><h4>📋 深度评析：\${step.name}</h4><div style="white-space:pre-wrap;color:var(--text-light);">\${analysis}</div></div>\`;
+                    }
+
+                    function saveDebate(){
+                        try {
+                            const all = JSON.parse(localStorage.getItem('ai_debate_all_records') || '{}');
+                            all[saveName] = currentDebate;
+                            localStorage.setItem('ai_debate_all_records', JSON.stringify(all));
+                        } catch(e) {}
+                    }
+
+                    // 事件绑定
+                    $btnPause.addEventListener('click', () => {
+                        isPaused = !isPaused;
+                        $btnPause.textContent = isPaused ? '▶继续' : '⏯暂停';
+                        if(!isPaused) executeStep();
+                    });
+                    $btnSkip.addEventListener('click', () => {
+                        if(!isRunning) return;
+                        if(stepTimeout) clearTimeout(stepTimeout);
+                        currentStepIndex++;
+                        if(currentStepIndex < DEBATE_FLOW.length) executeStep(); else finishDebate();
+                    });
+                    $speedSlider.addEventListener('input', () => {
+                        speedMultiplier = parseInt($speedSlider.value);
+                        $speedDisplay.textContent = speedMultiplier <= 2 ? '很慢' : speedMultiplier <= 4 ? '慢速' : speedMultiplier <= 6 ? '中速' : speedMultiplier <= 8 ? '快速' : '极速';
+                    });
+
+                    // 开始！
+                    executeStep();
+                })();
+            `;
+        }
+
+        // ==================== 加载已有辩论脚本生成 ====================
+        function getLoadDebateScript(saveName) {
+            const safeSaveName = JSON.stringify(saveName);
+            return `
+                (function() {
+                    const saveName = ${safeSaveName};
+                    const allRecords = JSON.parse(localStorage.getItem('ai_debate_all_records') || '{}');
+                    const data = allRecords[saveName];
+                    if (!data) {
+                        document.body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);">未找到该辩论记录</div>';
+                        return;
+                    }
+
+                    const DEBATE_FLOW = data.flowSteps;
+                    const topic = data.topic;
+                    let currentDebate = data;
+
+                    const $app = document.getElementById('debateApp');
+                    $app.innerHTML = \`
+                        <div class="app-container">
+                            <div class="header">
+                                <span class="logo-icon">🏛️</span>
+                                <h1>AI模拟华语辩论赛</h1>
+                                <p style="color:var(--text-muted);">辩题：\${topic} （已保存记录）</p>
+                            </div>
+                            <div class="stage" id="stage">
+                                <div id="speechContainer"></div>
+                                <div id="resultBanner" class="hidden"></div>
+                            </div>
+                            <div class="review-panel" id="reviewPanel">
+                                <h3 style="color:var(--gold);">🔍复盘与深度评析</h3>
+                                <div class="review-round-list" id="reviewRoundList"></div>
+                                <div id="deepAnalysisContainer"></div>
+                            </div>
+                        </div>
+                    \`;
+
+                    const $speechContainer = document.getElementById('speechContainer');
+                    const $resultBanner = document.getElementById('resultBanner');
+                    const $reviewRoundList = document.getElementById('reviewRoundList');
+                    const $deepAnalysisContainer = document.getElementById('deepAnalysisContainer');
+
+                    // 渲染所有发言
+                    data.speeches.forEach((speech, i) => {
+                        const {speaker, side, role, position, target, body, actionNotes, roundLabel} = speech;
+                        const div = document.createElement('div');
+                        let cls = 'speech-bubble ';
+                        if(side === 'positive') cls += 'speech-positive';
+                        else if(side === 'negative') cls += 'speech-negative';
+                        else if(role === 'chair') cls += 'speech-chair';
+                        else if(role === 'judge') cls += 'speech-judge';
+                        else cls += 'speech-chair';
+                        div.className = cls;
+                        let label = '';
+                        if(role === 'chair') label = '<span class="badge badge-chair">🎤主席</span>';
+                        else if(role === 'judge') label = '<span class="badge badge-judge">⚖️评委</span>';
+                        else if(side === 'positive') label = '<span class="badge badge-positive">正方'+ (position||'') +'</span>';
+                        else if(side === 'negative') label = '<span class="badge badge-negative">反方'+ (position||'') +'</span>';
+                        let bodyHtml = body;
+                        if(role === 'judge' && body.startsWith('{')) {
+                            try { const j = JSON.parse(body); bodyHtml = j.commentary; } catch(e) {}
+                        }
+                        div.innerHTML = \`<div class="speech-label">\${label} <span style="color:var(--text-muted);">\${roundLabel||''}</span></div>
+                            \${actionNotes ? '<div class="action-note">'+actionNotes+'</div>' : ''}
+                            <div style="white-space:pre-wrap;">\${bodyHtml}</div>\`;
+                        $speechContainer.appendChild(div);
+                    });
+
+                    if(data.result) {
+                        $resultBanner.classList.remove('hidden');
+                        $resultBanner.innerHTML = \`<div class="winner">🏆获胜方：\${data.result.winner}</div>
+                            <div style="color:var(--text-light);">正方\${data.result.positiveScore}分 | 反方\${data.result.negativeScore}分</div>\`;
+                    }
+
+                    // 复盘
+                    DEBATE_FLOW.forEach((step, i) => {
+                        const btn = document.createElement('button');
+                        btn.className = 'review-round-btn';
+                        btn.textContent = \`\${i+1}. \${step.name}\`;
+                        btn.onclick = () => {
+                            document.querySelectorAll('.speech-bubble').forEach((b, idx) => { if(idx === i) b.scrollIntoView({behavior:'smooth', block:'center'}); });
+                            document.querySelectorAll('.review-round-btn').forEach(b => b.classList.remove('active'));
+                            btn.classList.add('active');
+                            const analysis = \`【深度评析：\${step.name}】\\n表现分析：双方在此环节各有亮点。\`;
+                            $deepAnalysisContainer.innerHTML = \`<div class="deep-analysis-box"><h4>📋 深度评析：\${step.name}</h4><div style="white-space:pre-wrap;">\${analysis}</div></div>\`;
+                        };
+                        $reviewRoundList.appendChild(btn);
+                    });
+                    if(DEBATE_FLOW.length > 0) {
+                        const firstBtn = $reviewRoundList.querySelector('.review-round-btn');
+                        if(firstBtn) firstBtn.click();
+                    }
+                })();
+            `;
+        }
+    </script>
+</body>
+</html>
